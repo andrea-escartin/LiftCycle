@@ -23,13 +23,15 @@ training performance.
 
 ---
 
-## Overall progress: 30%
+## Overall progress: 45%
 
 ```
-[█████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 30%
+[████████████████████░░░░░░░░░░░░░░░░░░░░░░░░] 45%
 ```
 
-Stage 0 complete. Stage 1 code complete — only Alembic migration remaining.
+Stages 0, 1 and 2 complete. Backend now has auth, cycles (CRUD + phase
+inference), workouts (CRUD + exercises + templates + planning) and exercise
+presets (79 seeded). Next: Stage 3 — symptoms, medications, dashboard, insights.
 
 ---
 
@@ -38,9 +40,9 @@ Stage 0 complete. Stage 1 code complete — only Alembic migration remaining.
 | Stage | Description | Status |
 |---|---|---|
 | 0 | Reconcile existing backend with tech spec | ✅ COMPLETE |
-| 1 | Backend foundation (restructured) | 🔄 IN PROGRESS |
-| 2 | Backend domains: cycles, workouts, exercises | ⏳ PENDING |
-| 3 | Backend domains: symptoms, medications, dashboard, insights | ⏳ PENDING |
+| 1 | Backend foundation (restructured) | ✅ COMPLETE |
+| 2 | Backend domains: cycles, workouts, exercises | ✅ COMPLETE |
+| 3 | Backend domains: symptoms, medications, dashboard, insights | 🔄 NEXT |
 | 4 | Frontend foundation: router, auth flow, API client | ⏳ PENDING |
 | 5 | Frontend pages: dashboard, cycle log, workout log | ⏳ PENDING |
 | 6 | Frontend pages: insights, history, settings | ⏳ PENDING |
@@ -59,20 +61,23 @@ Stage 0 complete. Stage 1 code complete — only Alembic migration remaining.
 - [x] Reconciliation Prompt 4: tests updated for new structure
 - [x] All 15 tests green after reconciliation
 
-### Stage 1 — Backend foundation 🔄 IN PROGRESS
+### Stage 1 — Backend foundation ✅ COMPLETE
 - [x] config.py (pydantic-settings, all env vars)
 - [x] database.py (engine, session, create_db_and_tables)
 - [x] users/models.py (UUID PK, unit_preference, cycle_length_override, last_period_start, updated_at)
 - [x] auth/ (router, service, schemas, dependencies — full cookie auth)
 - [x] users/ (models, schemas, router stub, service stub)
 - [x] cycles/ (models, schemas, service, router — UUID IDs)
-- [ ] Alembic initialised, first migration created and applied
+- [x] Alembic initialised, first migration created and applied
 
-### Stage 2 — Backend: cycles + workouts + exercises
-- [ ] cycles/ phase inference logic added to service.py
-- [ ] workouts/ (models, schemas, service, router)
-- [ ] exercises/ (models, seed migration with 60-80 presets, router)
-- [ ] Tests for all above
+### Stage 2 — Backend: cycles + workouts + exercises ✅ COMPLETE
+- [x] cycles/ phase inference logic added to service.py (exact algorithm from 03_tech_spec.md §5)
+- [x] cycles/ missed-period warning surfaced on `POST /cycles` response
+- [x] cycles/ `GET /cycles/phase/current` endpoint
+- [x] Tests for cycles (25 tests passing: CRUD, phase inference unit tests, current-phase endpoint, missed-period warning, auth)
+- [x] workouts/ (models, schemas, service, router — all §6 workout endpoints)
+- [x] exercises/ (models, seed.py + seed migration with 79 presets, service, router)
+- [x] Tests for workouts + exercises (32 new; 57 total, all green)
 
 ### Stage 3 — Backend: remaining domains
 - [ ] symptoms/ (models, schemas, service, router)
@@ -120,93 +125,88 @@ Stage 0 complete. Stage 1 code complete — only Alembic migration remaining.
 
 ## CURRENT SESSION RESULTS
 
-### What was accomplished this session
-All 4 reconciliation prompts completed. Backend is now spec-compliant.
+### What was accomplished this session (Session 4)
+1. exercises domain: `ExercisePreset` model, `seed.py` (79 presets across Push,
+   Pull, Legs, Core, Cardio, Full Body), `GET /exercises/presets`,
+   `GET /exercises/presets/{id}/last-logged`.
+2. workouts domain: `Workout` + `WorkoutExercise` models (UUID PKs, cascade on
+   user/workout FKs), full CRUD, exercise add/update/delete, save-as-template,
+   list filters (`from`, `to`, `type`, `is_planned`, `is_template`, `skip`, `limit`).
+3. Two migrations created and applied (schema + preset seed); downgrade/upgrade
+   round-trip verified on local Postgres.
+4. Test fixture seeds presets (spec §9). 32 new tests → 57 total, all green;
+   ruff clean on all touched files.
 
 ### Current backend state
 ```
 backend/
-├── .env                     ← configured with real DB credentials
+├── alembic/
+│   └── versions/
+│       ├── 13ababff6f70_initial_schema.py        ✓ user, cycleentry
+│       ├── e943cccae0e9_cycles_updated_schema.py ✓ user.period_length_override
+│       ├── ebcd0d5ff93e_workouts_and_exercises.py ✓ exercisepreset, workout, workoutexercise
+│       └── 05cb2915128d_seed_exercise_presets.py  ✓ 79 presets (from app/exercises/seed.py)
 ├── app/
-│   ├── main.py              ✓ /api/v1 prefix, cookie CORS, imports from domains
-│   ├── config.py            ✓ pydantic-settings, all env vars
-│   ├── database.py          ✓ engine, session, create_db_and_tables
-│   ├── auth/
-│   │   ├── __init__.py
-│   │   ├── router.py        ✓ register, login, refresh, logout (cookie auth)
-│   │   ├── service.py       ✓ hash, verify, create_access_token, create_refresh_token, verify_token
-│   │   ├── schemas.py       ✓ stub
-│   │   └── dependencies.py  ✓ get_current_user reads access_token cookie
-│   ├── users/
-│   │   ├── __init__.py
-│   │   ├── models.py        ✓ UUID PK, all spec fields
-│   │   ├── schemas.py       ✓ UserCreate, UserRead, UserUpdate
-│   │   ├── router.py        ✓ stub
-│   │   └── service.py       ✓ stub
-│   └── cycles/
-│       ├── __init__.py
-│       ├── models.py        ✓ UUID PK, UUID FK, updated_at
-│       ├── schemas.py       ✓ UUID types
-│       ├── service.py       ✓ full CRUD with UUID types
-│       └── router.py        ✓ UUID path params
+│   ├── main.py              ✓ auth, cycles, workouts, exercises routers
+│   ├── auth/                ✓ full cookie auth
+│   ├── users/               ✓ models/schemas; router + service still stubs
+│   ├── cycles/              ✓ CRUD + phase inference + current phase
+│   ├── workouts/
+│   │   ├── models.py        ✓ Workout, WorkoutExercise, WorkoutType enum
+│   │   ├── schemas.py       ✓ Create/Update/Read/Detail, exercise schemas, SaveAsTemplate
+│   │   ├── service.py       ✓ CRUD, exercises, save_as_template, list filters
+│   │   └── router.py        ✓ all §6 workout endpoints
+│   └── exercises/
+│       ├── models.py        ✓ ExercisePreset
+│       ├── seed.py          ✓ EXERCISE_PRESETS list (shared by migration + tests)
+│       ├── schemas.py       ✓ ExercisePresetRead, LastLoggedRead
+│       ├── service.py       ✓ list_presets, get_last_logged
+│       └── router.py        ✓ /presets, /presets/{id}/last-logged
 └── tests/
-    ├── conftest.py          ✓ client fixture (in-memory SQLite)
-    └── test_api.py          ✓ 15 tests, all passing, cookie-based auth
+    ├── conftest.py          ✓ client fixture, seeds exercise presets
+    └── test_api.py          ✓ 57 tests, all passing
 ```
 
-### Gaps closed this session
-| Gap | Before | After |
-|---|---|---|
-| Project structure | Flat (routers/, services.py, models.py) | Domain folders |
-| Auth token storage | Bearer token in Authorization header | HttpOnly cookies |
-| Primary keys | Auto-increment integers | UUIDs |
-| User model fields | email, hashed_password, is_active | + unit_preference, cycle_length_override, last_period_start, updated_at |
-| Config loading | os.getenv() directly | pydantic-settings config.py |
-| API base path | No prefix | /api/v1 |
-| Refresh token | Not implemented | POST /api/v1/auth/refresh |
-| Logout | Not implemented | POST /api/v1/auth/logout |
-| Test count | 13 tests | 15 tests (added refresh + logout) |
+### Decisions made this session
+- Save-as-template **copies** the workout + exercises into a new
+  `is_template=true` row; the original stays in history.
+- Only planned workouts (or templates) may have a future date → else 422.
+- `GET /workouts` excludes templates unless `?is_template=true`; planned
+  workouts included unless `?is_planned=false`.
+- `last-logged` ignores planned + template workouts; returns `null` if never
+  logged, 404 for an unknown preset.
+- PATCH uses `exclude_unset` so nullable fields (rpe, notes, weight, preset/custom
+  name) can be cleared; required workout fields reject explicit null. The
+  "preset_id OR custom_name" rule is re-checked after every exercise update.
+- `weight_kg` stored as DECIMAL(6,2), returned as a JSON number.
+- `exercise_preset_id` FK has no cascade (presets are read-only; spec §4 only
+  marks user/workout FKs as cascade).
+- Postgres `workouttype` enum stores member **names** (`STRENGTH`), API uses
+  lowercase values (`strength`). Transparent via the ORM; matters only for raw SQL.
 
 ---
 
-## Next session — Stage 1 completion + Stage 2 start
+## Next session — Stage 3: symptoms, medications, dashboard, insights
 
-### Next prompt: Alembic setup
+### Next prompt draft
 
 ```
-Following CLAUDE.md, set up Alembic for database migrations.
+Following CLAUDE.md, implement the symptoms and medications domains.
+Consult 03_tech_spec.md Section 4 (symptoms, medications tables) and Section 6
+(API endpoints), and 02_user_stories.md for their acceptance criteria.
 State your plan first.
 
-1. Initialise Alembic from inside backend/:
-   uv run alembic init alembic
+1. symptoms/ — models (unique (user_id, date, symptom), Symptom enum), schemas,
+   service, router: GET (?date= or ?from=&to=), POST, DELETE
+2. medications/ — models, schemas, service, router: GET (?date= or ?from=&to=),
+   POST, PATCH, DELETE
+3. Register routers in main.py, import models in alembic/env.py
+4. Migration: alembic revision --autogenerate + upgrade head
+5. Tests in tests/test_api.py; run uv run pytest -v, fix failures
 
-2. Update alembic/env.py:
-   - Import settings from app.config
-   - Set sqlalchemy.url = settings.DATABASE_URL
-   - Import all SQLModel models so Alembic can detect them:
-     from app.users.models import User
-     from app.cycles.models import CycleEntry
-   - Use SQLModel.metadata as target_metadata
-
-3. Create the first migration:
-   uv run alembic revision --autogenerate -m "initial schema"
-   Review the generated file — confirm it creates users and cycle_entry
-   tables with UUID primary keys.
-
-4. Apply the migration:
-   uv run alembic upgrade head
-
-5. Confirm tables exist:
-   uv run python -c "
-   from sqlmodel import Session
-   from app.database import engine
-   from sqlmodel import text
-   with Session(engine) as s:
-       result = s.exec(text(\"SELECT tablename FROM pg_tables WHERE schemaname='public'\"))
-       print(list(result))
-   "
-
-Touch only alembic/ files. Do not modify app/ files.
+Then, in a follow-up prompt: dashboard/ (GET /dashboard/month) and insights/
+(GET /insights/summary, GET /insights/exercise/{name}) — remember
+is_planned and is_template workouts are excluded from insights.
 ```
 
 ---
@@ -232,6 +232,12 @@ Touch only alembic/ files. Do not modify app/ files.
 | Build order | Reconcile → backend → frontend | Fix foundation before building up |
 | Login response | Returns UserRead + sets cookies | Frontend gets user data on login without a separate /me call |
 | conftest.py | client fixture lives there | Proper pytest convention; test_api.py is tests only |
+| Cycles schema scope | Kept `notes` field + `GET /cycles/{id}` beyond tech-spec §6/§4 | Already implemented and tested; removing working, tested behavior wasn't asked for |
+| Missed-period warning placement | Only on `POST /cycles` response (`CycleCreateResponse`) | Instruction scoped the warning to the create flow, not phase lookups |
+| Save-as-template | Copies workout + exercises into a new template row | Original logged workout must stay in history |
+| Future-dated workouts | Allowed only when `is_planned=true` (or template) | US-020: logged workouts are any date ≤ today |
+| Preset seed source | `app/exercises/seed.py`, used by migration + test fixture | Spec §9 requires presets in test DB; one list keeps them in sync |
+| PATCH semantics (workouts) | `exclude_unset` — explicit null clears nullable fields | Users must be able to clear RPE/weight or swap preset ↔ custom name |
 
 ---
 
@@ -246,23 +252,23 @@ liftcycle/
 ├── 03_tech_spec.md        ← Authoritative tech reference
 ├── backend/
 │   ├── .env               ← Secrets — never commit
-│   ├── alembic/           ← Migrations (after Alembic init — NEXT STEP)
+│   ├── alembic/           ← 4 migrations applied (incl. preset seed)
 │   ├── app/
 │   │   ├── main.py
 │   │   ├── config.py
 │   │   ├── database.py
 │   │   ├── auth/
 │   │   ├── users/
-│   │   ├── cycles/
-│   │   ├── workouts/      ← future (Stage 2)
-│   │   ├── exercises/     ← future (Stage 2)
-│   │   ├── symptoms/      ← future (Stage 3)
-│   │   ├── medications/   ← future (Stage 3)
+│   │   ├── cycles/        ← CRUD + phase inference complete
+│   │   ├── workouts/      ← CRUD + exercises + templates complete
+│   │   ├── exercises/     ← presets (79 seeded) + last-logged complete
+│   │   ├── symptoms/      ← future (Stage 3, NEXT STEP)
+│   │   ├── medications/   ← future (Stage 3, NEXT STEP)
 │   │   ├── dashboard/     ← future (Stage 3)
 │   │   └── insights/      ← future (Stage 3)
 │   └── tests/
 │       ├── conftest.py    ← client fixture
-│       └── test_api.py    ← 15 tests, all green
+│       └── test_api.py    ← 57 tests, all green
 └── frontend/
     ├── src/
     │   ├── App.tsx        ← minimal shell
@@ -293,5 +299,5 @@ npm run lint
 
 ---
 
-*Last updated: Session 2 complete. Stage 0 done, Stage 1 code done.
-Next: Alembic init + first migration, then Stage 2 (workouts, exercises).*
+*Last updated: Session 4 complete. Stages 0–2 done (auth, cycles, workouts,
+exercises). Next: Stage 3 — symptoms + medications, then dashboard + insights.*
