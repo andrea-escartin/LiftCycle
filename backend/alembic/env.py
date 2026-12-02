@@ -6,7 +6,9 @@ from sqlmodel import SQLModel
 from alembic import context
 from app.config import settings
 from app.cycles.models import CycleEntry  # noqa: F401
+from app.exercises.models import ExercisePreset  # noqa: F401
 from app.users.models import User  # noqa: F401
+from app.workouts.models import Workout, WorkoutExercise  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

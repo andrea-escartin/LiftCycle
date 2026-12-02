@@ -6,6 +6,8 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.database import get_session
+from app.exercises.models import ExercisePreset
+from app.exercises.seed import EXERCISE_PRESETS
 from app.main import app
 
 
@@ -17,6 +19,9 @@ def client_fixture():
         poolclass=StaticPool,
     )
     SQLModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        session.add_all(ExercisePreset(name=name, category=category) for name, category in EXERCISE_PRESETS)
+        session.commit()
 
     def get_session_override():
         with Session(engine) as session:

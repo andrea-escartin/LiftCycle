@@ -9,7 +9,9 @@ from app.config import settings
 from app.cycles import models as cycle_models  # noqa: F401
 from app.cycles.router import router as cycles_router
 from app.database import create_db_and_tables
+from app.exercises.router import router as exercises_router
 from app.users import models as user_models  # noqa: F401
+from app.workouts.router import router as workouts_router
 
 
 @asynccontextmanager
@@ -30,6 +32,8 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(cycles_router, prefix="/api/v1/cycles", tags=["cycles"])
+app.include_router(workouts_router, prefix="/api/v1/workouts", tags=["workouts"])
+app.include_router(exercises_router, prefix="/api/v1/exercises", tags=["exercises"])
 
 
 @app.get("/api/v1/health")
