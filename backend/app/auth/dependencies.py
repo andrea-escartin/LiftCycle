@@ -29,7 +29,7 @@ def get_current_user(
             raise _credentials_exception
         user_id = uuid.UUID(sub)
     except (JWTError, ValueError):
-        raise _credentials_exception
+        raise _credentials_exception from None
 
     user = session.get(User, user_id)
     if user is None:

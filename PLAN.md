@@ -184,10 +184,6 @@ backend/
 - Postgres `workouttype` enum stores member **names** (`STRENGTH`), API uses
   lowercase values (`strength`). Transparent via the ORM; matters only for raw SQL.
 
-### Known pre-existing issues (not touched)
-- `ruff check` flags B904 in `app/auth/dependencies.py:32` and `app/auth/router.py:85`
-  (`raise ... from err` inside `except`).
-
 ---
 
 ## Next session — Stage 3: symptoms, medications, dashboard, insights

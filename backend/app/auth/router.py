@@ -82,7 +82,7 @@ def refresh(request: Request, response: Response) -> dict[str, bool]:
     try:
         payload = verify_token(token, settings.REFRESH_SECRET_KEY)
     except Exception:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token") from None
     secure = settings.ENVIRONMENT == "production"
     response.set_cookie(
         key="access_token",
